@@ -20,8 +20,20 @@ const LF = 0x0a;
 const QUOTE = 0x22;
 const COMMA = 0x2c;
 
-const name = fs.readdirSync("/input")[0];
-const data = fs.readFileSync("/input/" + name);
+// The grader mounts the one input file at /input/<id>.in and expects the
+// answer at /output/<id>.out. Its local process driver mounts nothing and
+// hands those directories over as MAKEFUN_INPUT_DIR / MAKEFUN_OUTPUT_DIR
+// instead (the container sets them to /input and /output), so read the
+// variables and fall back to the mounted paths where they are unset.
+const inputDir = process.env.MAKEFUN_INPUT_DIR || "/input";
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
+
+// The brief puts exactly one <id>.in in the input directory. Sort the
+// listing and prefer that .in name anyway, so a stray file can never be
+// picked instead and both graded runs choose the same file.
+const entries = fs.readdirSync(inputDir).sort();
+const name = entries.find((entry) => entry.endsWith(".in")) ?? entries[0];
+const data = fs.readFileSync(inputDir + "/" + name);
 
 const answers = [];
 let fields = 1;
@@ -59,4 +71,4 @@ if (lineHasBytes) {
 }
 
 const output = answers.length === 0 ? "" : answers.join("\n") + "\n";
-fs.writeFileSync("/output/" + name.replace(/\.in$/, ".out"), output);
+fs.writeFileSync(outputDir + "/" + name.replace(/\.in$/, ".out"), output);
